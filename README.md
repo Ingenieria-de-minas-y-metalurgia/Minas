@@ -53,3 +53,16 @@ Los datos se piden con `fetch`, así que se recomienda servir la carpeta con un 
 python -m http.server 8000
 # abre http://localhost:8000
 ```
+
+## Intercampus compartido
+
+El diseño y los horarios que ven **todas** las webs de carreras salen de este repo. Se edita aquí y se publica solo Minas; las demás lo toman en unos 10 minutos.
+
+| Qué cambiar | Dónde |
+|---|---|
+| Horarios, rutas y paradas del metro | `data/intercampus.json` |
+| Semestre y fecha de fin (`finPeriodo`, activa el aviso de «ya terminó») | `data/intercampus.json` |
+| Afiches (con el mismo nombre de archivo) | `img/intercampus/` |
+| Diseño y textos fijos | `intercampus/widget.js` y `intercampus/widget.css` |
+
+Antes de publicar, abre `intercampus.html` en local: un error en el JSON (una coma de más) se vería en todas las webs a la vez.
