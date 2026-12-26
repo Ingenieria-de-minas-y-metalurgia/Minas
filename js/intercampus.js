@@ -1,36 +1,16 @@
-/* INTERCAMPUS UNAL MEDELLÍN · componente compartido.
-   Vive en la web de Minas y lo cargan las demás: lo que se cambie aquí o en data/intercampus.json se ve en todas.
-   Desarrollado por Santiago Escobar Arias.
-   Uso:  <script src=".../Minas/intercampus/widget.js" defer></script>  <intercampus-unal></intercampus-unal>
-   Colores de cada web:  intercampus-unal { --ic-oscuro; --ic-acento; --ic-acento-suave; --ic-remate } */
-(() => {
-if (customElements.get('intercampus-unal')) return;
-const BASE = new URL('..', document.currentScript.src).href;
-const FUENTES = 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
-const esc = (texto) => String(texto ?? '').replace(/[&<>"']/g, (c) =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+/**
+ * PLATAFORMA DIGITAL · INGENIERÍA DE MINAS Y METALURGIA (UNAL MEDELLÍN)
+ * Desarrollado por: Santiago Escobar Arias · Representante de Sistemas
+ * © 2026 Santiago Escobar Arias. Todos los derechos reservados.
+ * Obra protegida por la Ley 23 de 1982 y Decisión 351 (CAN).
+ */
+/* =============================================
+   MÓDULO RUTAS INTERCAMPUS
+   Muestra los horarios del semestre 2026-2S,
+   calcula la próxima salida en tiempo real
+   y presenta el funcionamiento de conexión entre campus.
+   ============================================= */
 
-const PLANTILLA = `
-  <link rel="stylesheet" href="${BASE}intercampus/widget.css" crossorigin>
-  <section class="seccion intercampus" aria-label="Rutas y horarios intercampus">
-    <div class="contenedor">
-      <p class="ic-vencido" id="ic-vencido" hidden></p>
-      <ul class="intercampus__tabs" id="intercampus-tabs" aria-label="Selector de ruta intercampus"></ul>
-      <div id="intercampus-contenido"><p class="cargando">Cargando horarios intercampus…</p></div>
-    </div>
-  </section>
-  <div class="modal-visor" id="modal-visor" hidden>
-    <div class="modal-visor__cuerpo">
-      <button class="modal-visor__cerrar" id="modal-visor-cerrar" type="button" aria-label="Cerrar vista previa">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-      <img id="modal-visor-img" alt="">
-    </div>
-  </div>`;
-
-function montar(raiz) {
-const $ = (selector, dentro = raiz) => dentro.querySelector(selector);
-const $$ = (selector, dentro = raiz) => [...dentro.querySelectorAll(selector)];
 let datosIntercampus = null;
 let rutaActivaId = 'robledo-volador';
 let franjaFiltro = 'todas';
@@ -48,41 +28,15 @@ function minutosActuales() {
   return ahora.getHours() * 60 + ahora.getMinutes();
 }
 
-// Carga los datos de Minas; sin conexión usa la última copia vista en este dispositivo
-const COPIA = 'intercampus-unal';
-fetch(BASE + 'data/intercampus.json', { cache: 'no-cache' })
-  .then((r) => {
-    if (!r.ok) throw new Error(`intercampus.json: ${r.status}`);
-    return r.json();
-  })
-  .then((datos) => {
-    try { localStorage.setItem(COPIA, JSON.stringify(datos)); } catch { /* sin espacio o modo privado */ }
-    return datos;
-  })
-  .catch((err) => {
-    const copia = leerCopia();
-    if (!copia) throw err;
-    return copia;
-  })
+// Inicia el módulo cargando los datos
+cargarDatos('intercampus')
   .then((datos) => {
     datosIntercampus = datos;
-    // La portada de cada web puede mostrar el semestre vigente
-    document.querySelectorAll('[data-ic="semestre"]').forEach((n) => { n.textContent = datos.semestre; });
-    if (datos.finPeriodo && new Date().toISOString().slice(0, 10) > datos.finPeriodo) {
-      const aviso = $('#ic-vencido');
-      aviso.textContent = `El semestre ${datos.semestre} ya terminó. Los horarios quedan como referencia.`;
-      aviso.hidden = false;
-    }
     inicializarModulo();
   })
   .catch((err) => {
-    console.error(err);
-    $('#intercampus-contenido').innerHTML = '<div class="aviso"><p><strong>No se pudieron cargar los horarios.</strong></p><p>Revisa tu conexión y vuelve a intentarlo.</p></div>';
+    mostrarErrorDeCarga($('#intercampus-contenido'), err);
   });
-
-function leerCopia() {
-  try { return JSON.parse(localStorage.getItem(COPIA)); } catch { return null; }
-}
 
 function inicializarModulo() {
   renderizarBotonesRuta();
@@ -325,9 +279,9 @@ function renderizarGuia(contenedor) {
       </div>
 
       <div class="laminas-grid">
-        <div class="lamina-card" data-img="${BASE}img/intercampus/intercampus-info.png" data-titulo="Así funciona el Intercampus">
+        <div class="lamina-card" data-img="img/intercampus/intercampus-info.png" data-titulo="Así funciona el Intercampus">
           <div class="lamina-card__img-wrap">
-            <img src="${BASE}img/intercampus/intercampus-info.png" alt="Así funciona el Intercampus" loading="lazy">
+            <img src="img/intercampus/intercampus-info.png" alt="Así funciona el Intercampus" loading="lazy">
             <div class="lamina-card__overlay">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             </div>
@@ -338,9 +292,9 @@ function renderizarGuia(contenedor) {
           </div>
         </div>
 
-        <div class="lamina-card" data-img="${BASE}img/intercampus/robledo-volador.png" data-titulo="Salidas desde Robledo hacia El Volador">
+        <div class="lamina-card" data-img="img/intercampus/robledo-volador.png" data-titulo="Salidas desde Robledo hacia El Volador">
           <div class="lamina-card__img-wrap">
-            <img src="${BASE}img/intercampus/robledo-volador.png" alt="Salidas desde Robledo" loading="lazy">
+            <img src="img/intercampus/robledo-volador.png" alt="Salidas desde Robledo" loading="lazy">
             <div class="lamina-card__overlay">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             </div>
@@ -351,9 +305,9 @@ function renderizarGuia(contenedor) {
           </div>
         </div>
 
-        <div class="lamina-card" data-img="${BASE}img/intercampus/rio-volador.png" data-titulo="Salidas desde Río hacia El Volador">
+        <div class="lamina-card" data-img="img/intercampus/rio-volador.png" data-titulo="Salidas desde Río hacia El Volador">
           <div class="lamina-card__img-wrap">
-            <img src="${BASE}img/intercampus/rio-volador.png" alt="Salidas desde Río" loading="lazy">
+            <img src="img/intercampus/rio-volador.png" alt="Salidas desde Río" loading="lazy">
             <div class="lamina-card__overlay">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             </div>
@@ -364,9 +318,9 @@ function renderizarGuia(contenedor) {
           </div>
         </div>
 
-        <div class="lamina-card" data-img="${BASE}img/intercampus/volador-robledo.png" data-titulo="Salidas desde El Volador hacia Robledo">
+        <div class="lamina-card" data-img="img/intercampus/volador-robledo.png" data-titulo="Salidas desde El Volador hacia Robledo">
           <div class="lamina-card__img-wrap">
-            <img src="${BASE}img/intercampus/volador-robledo.png" alt="Salidas desde El Volador" loading="lazy">
+            <img src="img/intercampus/volador-robledo.png" alt="Salidas desde El Volador" loading="lazy">
             <div class="lamina-card__overlay">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             </div>
@@ -377,9 +331,9 @@ function renderizarGuia(contenedor) {
           </div>
         </div>
 
-        <div class="lamina-card" data-img="${BASE}img/intercampus/rutas-metro.png" data-titulo="Rutas a las Estaciones Metro (Hospital, Suramericana, Caribe)">
+        <div class="lamina-card" data-img="img/intercampus/rutas-metro.png" data-titulo="Rutas a las Estaciones Metro (Hospital, Suramericana, Caribe)">
           <div class="lamina-card__img-wrap">
-            <img src="${BASE}img/intercampus/rutas-metro.png" alt="Rutas a las Estaciones Metro" loading="lazy">
+            <img src="img/intercampus/rutas-metro.png" alt="Rutas a las Estaciones Metro" loading="lazy">
             <div class="lamina-card__overlay">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             </div>
@@ -540,9 +494,9 @@ function renderizarMetro(contenedor) {
           <span><strong>Nota:</strong> El guion (—) significa que esa ruta no pasa por esa parada. Horarios oficiales vigentes semestre ${esc(datosIntercampus.semestre)}.</span>
         </p>
 
-        <div class="metro-banner-lamina lamina-card" data-img="${BASE}img/intercampus/rutas-metro.png" data-titulo="Infografía oficial de Rutas al Metro · Semestre ${esc(datosIntercampus.semestre)}">
+        <div class="metro-banner-lamina lamina-card" data-img="img/intercampus/rutas-metro.png" data-titulo="Infografía oficial de Rutas al Metro · Semestre ${esc(datosIntercampus.semestre)}">
           <div class="metro-banner-lamina__miniatura">
-            <img src="${BASE}img/intercampus/rutas-metro.png" alt="Afiche oficial de rutas a estaciones metro" loading="lazy">
+            <img src="img/intercampus/rutas-metro.png" alt="Afiche oficial de rutas a estaciones metro" loading="lazy">
             <div class="lamina-card__overlay">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             </div>
@@ -587,7 +541,7 @@ function iniciarVisorModal() {
 
   if (!modal || !modalImg) return;
 
-  raiz.addEventListener('click', (e) => {
+  document.body.addEventListener('click', (e) => {
     const card = e.target.closest('.lamina-card');
     if (!card) return;
     const rutaImg = card.dataset.img;
@@ -617,7 +571,7 @@ function iniciarVisorModal() {
   });
 
   // Atajo para saltar a pestañas desde enlaces o avisos
-  raiz.addEventListener('click', (e) => {
+  document.body.addEventListener('click', (e) => {
     const btnTab = e.target.closest('[data-ir-tab]');
     if (!btnTab) return;
     const destino = btnTab.dataset.irTab;
@@ -625,22 +579,7 @@ function iniciarVisorModal() {
     if (boton) {
       boton.click();
       const pos = $('#intercampus-tabs');
-      if (pos) pos.scrollIntoView({ behavior: 'smooth' });
+      if (pos) window.scrollTo({ top: pos.offsetTop - 60, behavior: 'smooth' });
     }
   });
 }
-}
-
-customElements.define('intercampus-unal', class extends HTMLElement {
-  connectedCallback() {
-    if (this.shadowRoot) return;
-    // Las fuentes se declaran en el documento: dentro del componente no se pueden cargar
-    if (!document.querySelector(`link[href="${FUENTES}"]`)) {
-      document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: FUENTES }));
-    }
-    const raiz = this.attachShadow({ mode: 'open' });
-    raiz.innerHTML = PLANTILLA;
-    montar(raiz);
-  }
-});
-})();
